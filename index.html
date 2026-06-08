@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pike County Watch Dashboard</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --walnut: #6B4C35;
+    --sage: #7A8C6E;
+    --terra: #B87355;
+    --ink: #2E2419;
+    --cream: #F5EFE0;
+    --parchment: #EAE0CC;
+    --aged: #D4C4A0;
+    --red-bg: #FAECE7;
+    --red-fg: #A32D2D;
+    --red-dot: #E24B4A;
+    --amber-bg: #FAEEDA;
+    --amber-fg: #854F0B;
+    --amber-dot: #EF9F27;
+    --green-bg: #E1F5EE;
+    --green-fg: #0F6E56;
+    --green-dot: #1D9E75;
+    --blue-bg: #E6F1FB;
+    --blue-fg: #0C447C;
+    --purple-bg: #EEEDFE;
+    --purple-fg: #3C3489;
+    --gray-bg: #F1EFE8;
+    --gray-fg: #444441;
+    --gray-dot: #B4B2A9;
+    --border: #D4C4A0;
+    --white: #fff;
+  }
+
+  body {
+    font-family: Georgia, 'Times New Roman', serif;
+    background: var(--cream);
+    color: var(--ink);
+    min-height: 100vh;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  header {
+    background: var(--walnut);
+    color: var(--cream);
+    padding: 1.25rem 1.5rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  header h1 { font-size: 18px; font-weight: normal; letter-spacing: 0.02em; }
+  header p { font-size: 12px; opacity: 0.7; margin-top: 2px; }
+  #save-status { font-size: 11px; opacity: 0.6; text-align: right; padding-top: 4px; }
+
+  .container { max-width: 960px; margin: 0 auto; padding: 1.5rem; }
+
+  .summary-bar {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-bottom: 1.5rem;
+  }
+
+  .sum-card {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 12px 14px;
+    text-align: center;
+  }
+
+  .sum-num { font-size: 26px; font-weight: normal; }
+  .sum-lbl { font-size: 11px; color: var(--sage); margin-top: 2px; }
+
+  .section-label {
+    font-size: 11px;
+    font-weight: bold;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--sage);
+    margin: 1.5rem 0 0.75rem;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .stream-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 10px;
+  }
+
+  .stream-card {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 12px 14px;
+  }
+
+  .stream-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px; }
+  .stream-name { font-size: 13px; color: var(--walnut); }
+  .stream-freq { font-size: 10px; color: var(--sage); }
+  .stream-desc { font-size: 11px; color: #5a4a3a; line-height: 1.5; margin-bottom: 8px; }
+  .stream-link { font-size: 11px; color: var(--terra); text-decoration: none; display: block; margin-bottom: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .stream-link:hover { text-decoration: underline; }
+  .stream-bottom { display: flex; justify-content: space-between; align-items: center; padding-top: 8px; border-top: 1px solid var(--parchment); }
+  .status-row { display: flex; align-items: center; gap: 6px; }
+  .status-dot { width: 9px; height: 9px; border-radius: 50%; cursor: pointer; transition: transform 0.1s; flex-shrink: 0; }
+  .status-dot:hover { transform: scale(1.4); }
+  .status-label { font-size: 10px; color: var(--sage); }
+
+  button {
+    font-family: Georgia, serif;
+    cursor: pointer;
+  }
+
+  .check-btn {
+    font-size: 10px;
+    padding: 3px 10px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--sage);
+  }
+
+  .check-btn:hover { background: var(--cream); }
+
+  .note-bar {
+    background: var(--amber-bg);
+    border-left: 3px solid var(--terra);
+    border-radius: 0 4px 4px 0;
+    padding: 10px 14px;
+    font-size: 12px;
+    color: var(--amber-fg);
+    margin-bottom: 1.5rem;
+  }
+
+  .log-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+
+  .btn {
+    font-size: 12px;
+    padding: 6px 14px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--ink);
+  }
+
+  .btn:hover { background: var(--parchment); }
+  .btn.primary { background: var(--walnut); color: var(--cream); border-color: var(--walnut); }
+  .btn.primary:hover { background: #5a3e2a; }
+  .btn.small { font-size: 11px; padding: 3px 10px; }
+
+  .add-form {
+    background: var(--parchment);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 14px;
+    margin-bottom: 14px;
+    display: none;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .add-form.open { display: flex; }
+
+  .form-row { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  .add-form input, .add-form select, .add-form textarea {
+    font-family: Georgia, serif;
+    font-size: 12px;
+    padding: 6px 10px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--white);
+    color: var(--ink);
+    flex: 1;
+    min-width: 120px;
+  }
+
+  .add-form textarea { resize: vertical; min-height: 60px; }
+
+  .filter-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+
+  .filter-btn {
+    font-size: 11px;
+    padding: 4px 12px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--sage);
+    font-family: Georgia, serif;
+  }
+
+  .filter-btn.active { background: var(--walnut); color: var(--cream); border-color: var(--walnut); }
+  .filter-btn:hover:not(.active) { background: var(--parchment); }
+
+  .log-entry {
+    display: flex;
+    gap: 10px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--parchment);
+    align-items: flex-start;
+  }
+
+  .log-date { font-size: 11px; color: var(--sage); white-space: nowrap; min-width: 70px; padding-top: 2px; }
+  .log-tags { display: flex; flex-direction: column; gap: 3px; flex-shrink: 0; }
+  .log-tag { font-size: 10px; padding: 1px 7px; border-radius: 3px; white-space: nowrap; }
+  .log-body { flex: 1; }
+  .log-who { font-size: 10px; color: var(--sage); margin-bottom: 2px; }
+  .log-text { font-size: 12px; color: var(--ink); line-height: 1.5; }
+  .log-src { font-size: 10px; color: var(--terra); margin-top: 3px; word-break: break-all; }
+  .log-del { background: none; border: none; color: var(--aged); font-size: 16px; cursor: pointer; padding: 0 4px; line-height: 1; }
+  .log-del:hover { color: var(--red-fg); }
+
+  .empty { font-size: 12px; color: var(--sage); padding: 20px 0; text-align: center; font-style: italic; }
+
+  .kw-grid { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .kw-pill { font-size: 11px; background: var(--white); border: 1px solid var(--border); border-radius: 20px; padding: 3px 12px; color: var(--sage); }
+
+  .alert-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--parchment); font-size: 12px; }
+  .alert-row:last-child { border-bottom: none; }
+  .alert-name { color: var(--ink); }
+  .alert-link { font-size: 11px; color: var(--terra); text-decoration: none; }
+  .alert-link:hover { text-decoration: underline; }
+
+  .box { background: var(--white); border: 1px solid var(--border); border-radius: 6px; padding: 12px 14px; }
+
+  hr { border: none; border-top: 1px solid var(--border); margin: 1.5rem 0; }
+
+  .top-actions { display: flex; gap: 8px; align-items: center; }
+
+  @media (max-width: 600px) {
+    .summary-bar { grid-template-columns: repeat(2, 1fr); }
+    .stream-grid { grid-template-columns: 1fr; }
+    .form-row { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Pike County Watch Dashboard</h1>
+    <p>Research tool for the community campaign &mdash; bloomlocal.io/no-data-center-pike</p>
+  </div>
+  <div id="save-status">Loading...</div>
+</header>
+
+<div class="container">
+
+  <div class="note-bar">
+    Findings are saved to shared storage and visible to anyone using this dashboard. Do not log personally identifying information about community members.
+  </div>
+
+  <div class="summary-bar">
+    <div class="sum-card"><div class="sum-num" id="s-total" style="color:var(--walnut)">0</div><div class="sum-lbl">total findings</div></div>
+    <div class="sum-card"><div class="sum-num" id="s-urgent" style="color:var(--red-fg)">0</div><div class="sum-lbl">urgent items</div></div>
+    <div class="sum-card"><div class="sum-num" id="s-clear" style="color:var(--green-fg)">0</div><div class="sum-lbl">streams clear</div></div>
+    <div class="sum-card"><div class="sum-num" id="s-due" style="color:var(--amber-fg)">0</div><div class="sum-lbl">due for check</div></div>
+  </div>
+
+  <div class="section-label">Water and environmental permits</div>
+  <div class="stream-grid" id="grid-water"></div>
+
+  <div class="section-label">Government and legal activity</div>
+  <div class="stream-grid" id="grid-gov"></div>
+
+  <div class="section-label">Federal and nuclear</div>
+  <div class="stream-grid" id="grid-federal"></div>
+
+  <div class="section-label">Google alert keywords</div>
+  <div class="box">
+    <p style="font-size:11px;color:var(--sage);margin-bottom:6px;">Copy each term into <a href="https://alerts.google.com" target="_blank" style="color:var(--terra);">alerts.google.com</a> for automatic email notifications when new coverage appears.</p>
+    <div class="kw-grid" id="kw-grid"></div>
+  </div>
+
+  <div class="section-label">One-time automated alert setup</div>
+  <div class="box" id="alert-setup"></div>
+
+  <hr>
+
+  <div class="log-header">
+    <div class="section-label" style="margin:0;">Shared findings log</div>
+    <div class="top-actions">
+      <button class="btn small" onclick="exportCSV()">&#8595; export CSV</button>
+      <button class="btn primary small" id="toggle-btn" onclick="toggleForm()">+ add finding</button>
+    </div>
+  </div>
+
+  <div class="add-form" id="add-form">
+    <div class="form-row">
+      <input type="date" id="l-date" style="flex:0.8;">
+      <select id="l-cat">
+        <option value="water">Water / permits</option>
+        <option value="gov">Government / legal</option>
+        <option value="federal">Federal / nuclear</option>
+        <option value="site">Site activity</option>
+        <option value="media">News / media</option>
+        <option value="other">Other</option>
+      </select>
+      <select id="l-urg">
+        <option value="info">Info</option>
+        <option value="watch">Watch</option>
+        <option value="urgent">Urgent</option>
+      </select>
+    </div>
+    <input type="text" id="l-who" placeholder="Your name or initials (optional)">
+    <textarea id="l-text" placeholder="Describe what you found..."></textarea>
+    <input type="text" id="l-src" placeholder="Source URL or document name">
+    <div class="form-row" style="gap:8px;">
+      <button class="btn primary" onclick="saveFinding()">Save to shared log</button>
+      <button class="btn" onclick="toggleForm()">Cancel</button>
+    </div>
+  </div>
+
+  <div class="filter-row">
+    <button class="filter-btn active" onclick="setFilter('all',this)">All</button>
+    <button class="filter-btn" onclick="setFilter('urgent',this)">Urgent only</button>
+    <button class="filter-btn" onclick="setFilter('water',this)">Water</button>
+    <button class="filter-btn" onclick="setFilter('gov',this)">Government</button>
+    <button class="filter-btn" onclick="setFilter('federal',this)">Federal</button>
+    <button class="filter-btn" onclick="setFilter('site',this)">Site activity</button>
+    <button class="filter-btn" onclick="setFilter('media',this)">Media</button>
+  </div>
+
+  <div id="findings-log"></div>
+
+  <p style="font-size:10px;color:var(--aged);text-align:center;margin-top:2rem;padding-top:1rem;border-top:1px solid var(--border);">
+    Pike County Community Campaign &mdash; bloomlocal.io/no-data-center-pike &mdash; All findings are community research from public records.
+  </p>
+
+</div>
+
+<script>
+const STORAGE_KEY = 'pike-watch-v1';
+const STATUS_KEY  = 'pike-status-v1';
+
+const streams = {
+  water:[
+    {name:"IDEM Construction Stormwater",freq:"Weekly",desc:"Search Pike County for new Notices of Intent. Any land disturbance over 1 acre must file before clearing begins.",url:"https://stormwater.idem.in.gov/nsite",label:"stormwater.idem.in.gov/nsite"},
+    {name:"IDEM Public Notices",freq:"Weekly",desc:"All new permit applications for Pike County. Covers industrial wastewater, stormwater, wetlands, and water quality.",url:"https://waterquality.idem.in.gov",label:"waterquality.idem.in.gov"},
+    {name:"DNR Water Permit Notices",freq:"Weekly",desc:"30-day public notice reports for water use permit applications. Any megasite water withdrawal triggers a public comment period.",url:"https://www.in.gov/dnr/water/regulatory-permit-programs/public-notice-report/",label:"DNR public notice reports"},
+    {name:"DNR Significant Water Withdrawals",freq:"Monthly",desc:"New registrations in Pike County for facilities withdrawing over 100,000 gallons per day.",url:"https://www.in.gov/dnr/water/water-availability-use-rights/significant-water-withdrawal-facility-data/",label:"SWWF database"},
+    {name:"DNR Online Research Center",freq:"Weekly",desc:"Interactive map of all DNR water records. Search the megasite parcel area at SR 61 and CR 300 N for permit applications.",url:"https://www.in.gov/dnr/water/online-research-center/",label:"DoWORC map"},
+    {name:"IDEM Brownfields / VRP",freq:"Monthly",desc:"Phase I and II environmental site assessments for megasite parcels. Former coal mining land requires assessment before industrial development.",url:"https://www.in.gov/idem/",label:"IDEM VRP database"}
+  ],
+  gov:[
+    {name:"Pike County Meeting Minutes",freq:"After each meeting",desc:"Commissioner, Council, and RDC minutes. Watch for EDC votes, TIF amendments, SMR resolutions, infrastructure approvals, and any megasite-related action.",url:"https://www.pikecounty.in.gov/meetings/",label:"pikecounty.in.gov/meetings"},
+    {name:"Indiana Courts — Pike County",freq:"Weekly",desc:"Civil filings in Pike Circuit and Superior Court. Watch for condemnation proceedings, zoning challenges, or developer litigation.",url:"https://public.courts.in.gov",label:"public.courts.in.gov"},
+    {name:"Indiana READI Database",freq:"Monthly",desc:"New project filings for Pike County or the Indiana First region. Any new public money committed to the megasite will appear here.",url:"https://www.indianareadi.com",label:"indianareadi.com"},
+    {name:"Pike County Building Permits",freq:"Weekly",desc:"New permits for SR 61, CR 300 N, CR 75 E, and 1592 N State Road 61, the megasite address. Contact the county directly if no online portal.",url:"https://www.pikecounty.in.gov",label:"pikecounty.in.gov"}
+  ],
+  federal:[
+    {name:"Army Corps Louisville District",freq:"Weekly",desc:"Section 404 wetland permit public notices for Indiana. Land clearing near the Patoka corridor may require a 404 permit with public comment period.",url:"https://www.lrl.usace.army.mil/Missions/Regulatory/Public-Notices/",label:"Army Corps 404 notices"},
+    {name:"Nuclear Regulatory Commission",freq:"Weekly",desc:"License applications, early site permits, or pre-application notices referencing Indiana, Pike County, AES Indiana, or FANCO / First American Nuclear.",url:"https://www.nrc.gov/reactors/new-reactors/advanced/how-to-apply/review-process/pre-app-activities.html",label:"NRC pre-application activities"},
+    {name:"Federal Register",freq:"Weekly",desc:"Search: Pike County Indiana, Southwest Indiana Megasite, AES Indiana Petersburg, First American Nuclear. Covers FERC, DOE, NRC, and EPA actions.",url:"https://www.federalregister.gov",label:"federalregister.gov"},
+    {name:"USFWS Indiana Field Office",freq:"Monthly",desc:"ESA Section 7 consultation notices, jeopardy opinions, or biological assessments for Pike County or the Patoka River NWR corridor.",url:"https://www.fws.gov/office/indiana-ecological-services",label:"USFWS Indiana ecological services"}
+  ]
+};
+
+const keywords = [
+  "Southwest Indiana Megasite","Pike County data center","AES Indiana Petersburg nuclear",
+  "FANCO Indiana energy park","Generation Springs Pike County","Patoka River data center",
+  "Pike County SMR","Bowman Family Holdings Indiana","Petersburg Indiana industrial","Pike County megasite"
+];
+
+const alertLinks = [
+  {name:"IDEM ePortal — Pike County permit alerts",url:"https://waterquality.idem.in.gov",action:"Sign up free"},
+  {name:"Google Alerts — 10 keyword terms above",url:"https://alerts.google.com",action:"Set up now"},
+  {name:"Indiana DNR water permit email list",url:"https://www.in.gov/dnr/water/",action:"Subscribe"},
+  {name:"Federal Register email alerts — Pike County",url:"https://www.federalregister.gov/reader-aids/using-federalregister-gov/getting-email-updates",action:"Set up alerts"},
+  {name:"Army Corps Louisville — public notices page",url:"https://www.lrl.usace.army.mil/Missions/Regulatory/Public-Notices/",action:"Bookmark + weekly check"}
+];
+
+const tagC = {
+  water:{bg:"#E6F1FB",fg:"#0C447C"},gov:{bg:"#FAEEDA",fg:"#633806"},
+  federal:{bg:"#FBEAF0",fg:"#72243E"},site:{bg:"#EAF3DE",fg:"#27500A"},
+  media:{bg:"#EEEDFE",fg:"#3C3489"},other:{bg:"#F1EFE8",fg:"#444441"}
+};
+const urgC = {
+  info:{bg:"#F1EFE8",fg:"#5F5E5A",dot:"#B4B2A9"},
+  watch:{bg:"#FAEEDA",fg:"#854F0B",dot:"#EF9F27"},
+  urgent:{bg:"#FCEBEB",fg:"#A32D2D",dot:"#E24B4A"}
+};
+const catLabel = {water:"Water",gov:"Government",federal:"Federal",site:"Site",media:"Media",other:"Other"};
+const urgLabel  = {info:"Info",watch:"Watch",urgent:"Urgent"};
+
+let findings = [];
+let status = {};
+let filter = 'all';
+
+function loadLocal() {
+  try { findings = JSON.parse(localStorage.getItem(STORAGE_KEY)||'[]'); } catch(e){findings=[];}
+  try { status = JSON.parse(localStorage.getItem(STATUS_KEY)||'{}'); } catch(e){status={};}
+  initStatus();
+  renderAll();
+  document.getElementById('save-status').textContent = 'Loaded from this device — ' + new Date().toLocaleTimeString();
+}
+
+function saveLocal() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(findings));
+  localStorage.setItem(STATUS_KEY, JSON.stringify(status));
+  document.getElementById('save-status').textContent = 'Saved ' + new Date().toLocaleTimeString();
+}
+
+function initStatus() {
+  ['water','gov','federal'].forEach(cat => {
+    streams[cat].forEach((s,i) => {
+      const k = cat+'_'+i;
+      if (!status[k]) status[k] = {s:'due',checked:null};
+    });
+  });
+}
+
+function renderAll() {
+  renderGrid('grid-water','water');
+  renderGrid('grid-gov','gov');
+  renderGrid('grid-federal','federal');
+  renderLog();
+  updateSummary();
+  renderKeywords();
+  renderAlerts();
+}
+
+function renderGrid(id,cat) {
+  const el = document.getElementById(id);
+  el.innerHTML = '';
+  streams[cat].forEach((s,i) => {
+    const k = cat+'_'+i;
+    const st = status[k]||{s:'due'};
+    const dc = st.s==='clear'?'#1D9E75':st.s==='found'?'#E24B4A':'#EF9F27';
+    const dl = st.s==='clear'?'clear':st.s==='found'?'new finding':st.checked?'checked '+st.checked:'due for check';
+    const card = document.createElement('div');
+    card.className = 'stream-card';
+    card.innerHTML = `
+      <div class="stream-top"><span class="stream-name">${s.name}</span><span class="stream-freq">${s.freq}</span></div>
+      <div class="stream-desc">${s.desc}</div>
+      <a class="stream-link" href="${s.url}" target="_blank">&#8599; ${s.label}</a>
+      <div class="stream-bottom">
+        <div class="status-row">
+          <div class="status-dot" style="background:${dc}" title="Click to cycle: due &rarr; clear &rarr; found" onclick="cycleStatus('${k}')"></div>
+          <span class="status-label" id="sl_${k}">${dl}</span>
+        </div>
+        <button class="check-btn" onclick="markChecked('${k}')">mark checked &#10003;</button>
+      </div>`;
+    el.appendChild(card);
+  });
+}
+
+function cycleStatus(k) {
+  const cycle=['due','clear','found'];
+  const cur = status[k]?status[k].s:'due';
+  status[k] = status[k]||{};
+  status[k].s = cycle[(cycle.indexOf(cur)+1)%3];
+  saveLocal();
+  renderAll();
+}
+
+function markChecked(k) {
+  const d = new Date().toLocaleDateString('en-US',{month:'short',day:'numeric'});
+  status[k] = status[k]||{};
+  status[k].s = 'clear';
+  status[k].checked = d;
+  saveLocal();
+  renderAll();
+}
+
+function updateSummary() {
+  const vals = Object.values(status);
+  document.getElementById('s-total').textContent = findings.length;
+  document.getElementById('s-urgent').textContent = findings.filter(f=>f.urg==='urgent').length;
+  document.getElementById('s-clear').textContent = vals.filter(v=>v.s==='clear').length;
+  document.getElementById('s-due').textContent = vals.filter(v=>v.s==='due').length;
+}
+
+function renderLog() {
+  const el = document.getElementById('findings-log');
+  const filtered = filter==='all' ? findings :
+    filter==='urgent' ? findings.filter(f=>f.urg==='urgent') :
+    findings.filter(f=>f.cat===filter);
+  if (!filtered.length) {
+    el.innerHTML = '<div class="empty">'+(findings.length?'No findings match this filter.':'No findings logged yet. Use the button above to add your first finding.')+'</div>';
+    return;
+  }
+  el.innerHTML = filtered.map(f => {
+    const tc=tagC[f.cat]||tagC.other;
+    const uc=urgC[f.urg]||urgC.info;
+    const ri=findings.indexOf(f);
+    return `<div class="log-entry">
+      <div class="log-date">${f.date||''}</div>
+      <div class="log-tags">
+        <span class="log-tag" style="background:${tc.bg};color:${tc.fg};">${catLabel[f.cat]||f.cat}</span>
+        <span class="log-tag" style="background:${uc.bg};color:${uc.fg};">${urgLabel[f.urg]||f.urg}</span>
+      </div>
+      <div class="log-body">
+        ${f.who?`<div class="log-who">${f.who}</div>`:''}
+        <div class="log-text">${f.text}</div>
+        ${f.src?`<div class="log-src">${f.src}</div>`:''}
+      </div>
+      <button class="log-del" onclick="removeFinding(${ri})" title="Remove this finding">&times;</button>
+    </div>`;
+  }).join('');
+}
+
+function removeFinding(i) {
+  if (confirm('Remove this finding from the log?')) {
+    findings.splice(i,1);
+    saveLocal();
+    renderLog();
+    updateSummary();
+  }
+}
+
+function setFilter(f, btn) {
+  filter = f;
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderLog();
+}
+
+function toggleForm() {
+  const form = document.getElementById('add-form');
+  const btn = document.getElementById('toggle-btn');
+  const open = form.classList.contains('open');
+  form.classList.toggle('open');
+  btn.textContent = open ? '+ add finding' : '× cancel';
+  if (!open) document.getElementById('l-date').value = new Date().toISOString().split('T')[0];
+}
+
+function saveFinding() {
+  const text = document.getElementById('l-text').value.trim();
+  if (!text) { alert('Please describe what you found.'); return; }
+  findings.unshift({
+    date: document.getElementById('l-date').value,
+    cat:  document.getElementById('l-cat').value,
+    urg:  document.getElementById('l-urg').value,
+    who:  document.getElementById('l-who').value.trim(),
+    text,
+    src:  document.getElementById('l-src').value.trim(),
+    ts:   Date.now()
+  });
+  document.getElementById('l-text').value='';
+  document.getElementById('l-src').value='';
+  document.getElementById('l-who').value='';
+  saveLocal();
+  toggleForm();
+  renderLog();
+  updateSummary();
+}
+
+function exportCSV() {
+  const rows = ['Date,Category,Urgency,Who,Finding,Source'];
+  findings.forEach(f => {
+    rows.push([
+      f.date||'',f.cat,f.urg,f.who||'',
+      '"'+(f.text||'').replace(/"/g,'""')+'"',
+      f.src||''
+    ].join(','));
+  });
+  const a = document.createElement('a');
+  a.href = 'data:text/csv;charset=utf-8,'+encodeURIComponent(rows.join('\n'));
+  a.download = 'pike-county-findings-'+new Date().toISOString().split('T')[0]+'.csv';
+  a.click();
+}
+
+function renderKeywords() {
+  document.getElementById('kw-grid').innerHTML = keywords.map(k=>`<span class="kw-pill">${k}</span>`).join('');
+}
+
+function renderAlerts() {
+  document.getElementById('alert-setup').innerHTML = alertLinks.map(a=>
+    `<div class="alert-row">
+      <span class="alert-name">${a.name}</span>
+      <a class="alert-link" href="${a.url}" target="_blank">${a.action} &#8599;</a>
+    </div>`
+  ).join('');
+}
+
+loadLocal();
+</script>
+</body>
+</html>
